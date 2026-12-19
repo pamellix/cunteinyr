@@ -23,14 +23,24 @@ docker compose up -d --build jenkins
 
 Для офлайн-образов на Apple Silicon и других ARM-компьютерах нужна эмуляция `linux/amd64`.
 
-## 2. Настрой Jenkins один раз
+## 2. Войди в Jenkins
 
-1. Открой [Jenkins](http://127.0.0.1:8081/). Если он просит разблокировку, получи стартовый пароль командой ниже.
-2. Выбери **Select plugins to install → None → Install**. Pipeline уже есть в образе. Создай локального пользователя `admin` с паролем `admin`.
+Открой [задание catalog](http://127.0.0.1:8081/job/catalog/). Если видишь **Sign in**, войди как `admin` / `admin`. Если задание уже открыто, переходи к **Build Now**.
+
+<details>
+<summary>Первый запуск с пустым томом Jenkins · экран Unlock Jenkins</summary>
+
+Команда нужна только на экране **Unlock Jenkins**. Подставь её вывод в поле **Administrator password**.
 
 ```sh
 docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
+
+Выбери **Select plugins to install → None → Install**. Pipeline уже есть в образе. Создай пользователя `admin` с паролем `admin` и заверши настройку.
+
+После настройки Jenkins хранит пользователя в томе `jenkins_home` и удаляет файл `initialAdminPassword`. При следующих запусках войди обычным паролем.
+
+</details>
 
 ## 3. Собери проект
 

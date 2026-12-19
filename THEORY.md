@@ -84,7 +84,7 @@ Compose создаёт общую сеть. В ней `db:5432` ведёт к Po
 
 1. [jenkins/Dockerfile](jenkins/Dockerfile) берёт Jenkins с Java 21. Из образа `docker:28-cli` копирует клиент Docker и плагины CLI, включая Compose. Команда `jenkins-plugin-cli` ставит Declarative Pipeline.
 2. [jenkins/config.xml](jenkins/config.xml) попадает в шаблон `/usr/share/jenkins/ref/jobs/catalog/config.xml`. При первом старте Jenkins копирует его в свой рабочий каталог. Папка `jobs/catalog` задаёт имя задания. `sandbox` включает ограниченный режим исполнения Pipeline.
-3. На чистом стенде один раз проходишь штатный мастер Jenkins. Вход `admin/admin` задаёшь вручную для локального стенда. Затем открываешь уже созданное задание `catalog`.
+3. С пустым томом `jenkins_home` один раз проходишь мастер Jenkins. Стартовый пароль нужен только на экране **Unlock Jenkins**. После настройки входишь с созданным `admin/admin` и открываешь готовое задание `catalog`.
 4. При **Build Now** строка `node { load '/project/Jenkinsfile' }` загружает актуальный [Jenkinsfile](Jenkinsfile). `.:/project:ro` даёт читать исходники. Через `/var/run/docker.sock` клиент Docker внутри Jenkins отправляет команды движку Docker. В нашем Compose Jenkins запущен как `root`, чтобы клиент мог обращаться к сокету на учебном стенде.
 
 | Строки Jenkinsfile | Что делают |
