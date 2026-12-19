@@ -1,0 +1,7 @@
+**/target/
+.idea/
+*.iml
+.env
+*.tar
+*.log
+jenkins/plugins/*.jpi

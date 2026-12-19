@@ -1,0 +1,6 @@
+**
+!pom.xml
+!catalog/pom.xml
+!recommendations/pom.xml
+!catalog/src/**
+!recommendations/src/**
