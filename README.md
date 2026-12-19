@@ -1,5 +1,7 @@
 # Книжный каталог — Windows, macOS и Linux
 
+[Карточка по теории к зачёту](THEORY.md)
+
 ## 1. Запусти Docker и открой терминал
 
 Запусти Docker Desktop. На Linux подойдёт Docker Engine с Compose v2. Открой PowerShell на Windows или Bash на macOS и Linux.
