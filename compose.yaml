@@ -72,6 +72,7 @@ services:
     depends_on: [db, prometheus, tempo, grafana]
     environment:
       - BUILDER
+      - DOCKER_DEFAULT_PLATFORM
     volumes:
       - jenkins:/var/jenkins_home
       - ./jenkins/init.groovy:/var/jenkins_home/init.groovy.d/catalog.groovy:ro
