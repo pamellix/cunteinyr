@@ -1,0 +1,6 @@
+<flow-definition>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition">
+    <script>node { load '/project/Jenkinsfile' }</script>
+    <sandbox>true</sandbox>
+  </definition>
+</flow-definition>

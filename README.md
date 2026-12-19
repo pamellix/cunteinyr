@@ -21,13 +21,22 @@ docker compose up -d --build jenkins
 
 Для офлайн-образов на Apple Silicon и других ARM-компьютерах нужна эмуляция `linux/amd64`.
 
-## 2. Собери проект в Jenkins
+## 2. Настрой Jenkins один раз
 
-1. Открой [Jenkins](http://127.0.0.1:8081/job/catalog/). Логин и пароль — `admin`.
-2. Нажми **Build Now**. В **Console Output** дождись `Finished: SUCCESS`.
-3. Проверь [каталог](http://127.0.0.1:8080/api/books) и [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation).
+1. Открой [Jenkins](http://127.0.0.1:8081/). Если он просит разблокировку, получи стартовый пароль командой ниже.
+2. Выбери **Select plugins to install → None → Install**. Pipeline уже есть в образе. Создай локального пользователя `admin` с паролем `admin`.
 
-## 3. Покажи метрики и трассировку
+```sh
+docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+## 3. Собери проект
+
+В [задании catalog](http://127.0.0.1:8081/job/catalog/) нажми **Build Now**. В **Console Output** дождись `Finished: SUCCESS`. Открой [каталог](http://127.0.0.1:8080/api/books) и [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation).
+
+`jenkins/config.xml` добавляет задание `catalog`. Три стадии описаны в [Jenkinsfile](Jenkinsfile).
+
+## 4. Покажи метрики и трассировку
 
 Открой [Grafana](http://127.0.0.1:3000/). Дождись двух доступных сервисов. В папке проекта запусти скрипт нагрузки.
 
@@ -36,12 +45,12 @@ docker compose up -d --build jenkins
 
 Последний ответ `404` ожидаемый. Через 5–15 секунд нажми **Trace ID** в таблице Grafana.
 
-## 4. Покажи пересборку
+## 5. Покажи пересборку
 
 1. Измени текст «Советуем прочитать ещё одну книгу» в [RecommendationController.java](recommendations/src/main/java/demo/recommendations/RecommendationController.java). Сохрани файл.
 2. Снова нажми **Build Now**. После `SUCCESS` обнови [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation). Пушить изменения не нужно.
 
-## 5. Останови проект
+## 6. Останови проект
 
 ```sh
 docker compose down

@@ -5,5 +5,5 @@ FROM jenkins/jenkins:lts-jdk21
 COPY --from=cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=cli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
 
-RUN jenkins-plugin-cli --plugins workflow-job workflow-cps workflow-durable-task-step pipeline-stage-step
-ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
+RUN jenkins-plugin-cli --plugins pipeline-model-definition
+COPY config.xml /usr/share/jenkins/ref/jobs/catalog/config.xml

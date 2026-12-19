@@ -1,15 +1,23 @@
-# На флешке BUILDER указывает на Maven с готовыми зависимостями.
 ARG BUILDER=maven:3.9-eclipse-temurin-21
-FROM ${BUILDER} AS build
+FROM ${BUILDER} AS base
 WORKDIR /build
-ARG SERVICE
 COPY pom.xml .
 COPY catalog/pom.xml catalog/
 COPY recommendations/pom.xml recommendations/
-COPY ${SERVICE}/src ${SERVICE}/src
-# Docker сохраняет библиотеки Maven между сборками.
-RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -ntp -pl ${SERVICE} package
 
+# Сборка одного сервиса
+FROM base AS build
+ARG SERVICE
+COPY ${SERVICE}/src ${SERVICE}/src
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -ntp -pl ${SERVICE} package -DskipTests
+
+# Отдельная стадия Jenkins запускает тесты обоих сервисов
+FROM base AS tests
+COPY catalog/src catalog/src
+COPY recommendations/src recommendations/src
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -ntp test
+
+# Запуск готового JAR
 FROM eclipse-temurin:21-jre-alpine
 ARG SERVICE
 COPY --from=build /build/${SERVICE}/target/*.jar /app.jar

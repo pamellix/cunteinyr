@@ -65,7 +65,7 @@ services:
 
   jenkins:
     build: ./jenkins
-    image: catalog-jenkins:2
+    image: catalog-jenkins:5
     user: root
     ports:
       - "127.0.0.1:8081:8080"
@@ -74,8 +74,7 @@ services:
       - BUILDER
       - DOCKER_DEFAULT_PLATFORM
     volumes:
-      - jenkins:/var/jenkins_home
-      - ./jenkins/init.groovy:/var/jenkins_home/init.groovy.d/catalog.groovy:ro
+      - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/project:ro
 
@@ -83,4 +82,4 @@ volumes:
   data:
   metrics:
   traces:
-  jenkins:
+  jenkins_home:
