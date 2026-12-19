@@ -65,7 +65,7 @@ services:
 
   jenkins:
     build: ./jenkins
-    image: catalog-jenkins:5
+    image: catalog-jenkins:6
     user: root
     ports:
       - "127.0.0.1:8081:8080"

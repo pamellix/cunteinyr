@@ -16,7 +16,7 @@ docker compose up -d --build jenkins
 
 **С флешки без интернета**
 
-Распакуй `cunteinyr-USB.zip`. В папке с `images.tar` вместо команд выше запусти скрипт для своей ОС.
+Распакуй `cunteinyr-USB.zip`. Для этой версии в `images.tar` нужен образ `catalog-jenkins:6`. В папке с `images.tar` вместо команд выше запусти скрипт для своей ОС.
 
 - Windows — `.\offline.cmd`
 - macOS / Linux — `bash offline.sh`
@@ -25,22 +25,7 @@ docker compose up -d --build jenkins
 
 ## 2. Войди в Jenkins
 
-Открой [задание catalog](http://127.0.0.1:8081/job/catalog/). Если видишь **Sign in**, войди как `admin` / `admin`. Если задание уже открыто, переходи к **Build Now**.
-
-<details>
-<summary>Первый запуск с пустым томом Jenkins · экран Unlock Jenkins</summary>
-
-Команда нужна только на экране **Unlock Jenkins**. Подставь её вывод в поле **Administrator password**.
-
-```sh
-docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
-```
-
-Выбери **Select plugins to install → None → Install**. Pipeline уже есть в образе. Создай пользователя `admin` с паролем `admin` и заверши настройку.
-
-После настройки Jenkins хранит пользователя в томе `jenkins_home` и удаляет файл `initialAdminPassword`. При следующих запусках войди обычным паролем.
-
-</details>
+Открой [задание catalog](http://127.0.0.1:8081/job/catalog/) и войди как `admin` / `admin`. Этот вход действует и при первом запуске. [jenkins.yaml](jenkins/jenkins.yaml) задаёт учётку локального стенда.
 
 ## 3. Собери проект
 
@@ -49,7 +34,7 @@ docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ## Как настроен Jenkins
 
 1. [compose.yaml](compose.yaml) поднимает Jenkins, PostgreSQL, Prometheus, Tempo и Grafana. Порт `127.0.0.1:8081` ведёт на порт `8080` внутри Jenkins. Оба Java-сервиса запустятся на стадии деплоя.
-2. [jenkins/Dockerfile](jenkins/Dockerfile) берёт образ Jenkins, добавляет команды `docker` и `docker compose` и устанавливает плагин Declarative Pipeline.
+2. [jenkins/Dockerfile](jenkins/Dockerfile) добавляет Docker CLI и плагины Declarative Pipeline и Configuration as Code. Мастер первого входа отключён. Configuration as Code читает настройки входа из [jenkins.yaml](jenkins/jenkins.yaml).
 3. [jenkins/config.xml](jenkins/config.xml) попадает в образ по пути `/usr/share/jenkins/ref/jobs/catalog/config.xml`. При первом запуске Jenkins копирует его в свой рабочий каталог. Папка `jobs/catalog` задаёт имя задания, а строка `node { load '/project/Jenkinsfile' }` загружает пайплайн при каждом нажатии **Build Now**.
 4. Монтирование `.:/project:ro` даёт Jenkins доступ к текущим исходникам. `ro` означает «только чтение». Через `/var/run/docker.sock` Jenkins передаёт команды движку Docker. Том `jenkins_home` хранит настройки и историю сборок.
 
