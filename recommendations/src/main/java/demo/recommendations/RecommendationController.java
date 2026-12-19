@@ -17,6 +17,6 @@ public class RecommendationController {
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)).genre();
         var other = books.stream().filter(b -> b.id() != id && genre.equals(b.genre()))
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return new Result(other.id(), "Похожая книга в жанре «" + genre + "»");
+        return new Result(other.id(), "Советуем прочитать ещё одну книгу в жанре «" + genre + "»");
     }
 }
