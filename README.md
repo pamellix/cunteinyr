@@ -2,7 +2,7 @@
 
 ## 1. Запусти Docker и открой терминал
 
-Windows — PowerShell. macOS и Linux — терминал с Bash. Нужен Docker Compose v2.
+Запусти Docker Desktop. На Linux подойдёт Docker Engine с Compose v2. Открой PowerShell на Windows или Bash на macOS и Linux.
 
 **С GitHub**
 
@@ -34,7 +34,30 @@ docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 
 В [задании catalog](http://127.0.0.1:8081/job/catalog/) нажми **Build Now**. В **Console Output** дождись `Finished: SUCCESS`. Открой [каталог](http://127.0.0.1:8080/api/books) и [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation).
 
-`jenkins/config.xml` добавляет задание `catalog`. Три стадии описаны в [Jenkinsfile](Jenkinsfile).
+## Как настроен Jenkins
+
+1. [compose.yaml](compose.yaml) поднимает Jenkins, PostgreSQL, Prometheus, Tempo и Grafana. Порт `127.0.0.1:8081` ведёт на порт `8080` внутри Jenkins. Оба Java-сервиса запустятся на стадии деплоя.
+2. [jenkins/Dockerfile](jenkins/Dockerfile) берёт образ Jenkins, добавляет команды `docker` и `docker compose` и устанавливает плагин Declarative Pipeline.
+3. [jenkins/config.xml](jenkins/config.xml) попадает в образ по пути `/usr/share/jenkins/ref/jobs/catalog/config.xml`. При первом запуске Jenkins копирует его в свой рабочий каталог. Папка `jobs/catalog` задаёт имя задания, а строка `node { load '/project/Jenkinsfile' }` загружает пайплайн при каждом нажатии **Build Now**.
+4. Монтирование `.:/project:ro` даёт Jenkins доступ к текущим исходникам. `ro` означает «только чтение». Через `/var/run/docker.sock` Jenkins передаёт команды движку Docker. Том `jenkins_home` хранит настройки и историю сборок.
+
+В [Jenkinsfile](Jenkinsfile) три стадии.
+
+| Стадия | Что происходит |
+|---|---|
+| Сборка | `docker compose build` собирает образы `catalog` и `recommendations`. Maven упаковывает JAR с `-DskipTests`. |
+| Тесты | `docker build --target tests` выполняет `mvn test` для обоих сервисов. Флаг `--no-cache` запускает тесты заново при каждой сборке. |
+| Деплой | `docker compose up` запускает или обновляет сервисы. `--no-deps` пропускает их зависимости, `--wait` ждёт готовности контейнеров. |
+
+`COMPOSE_FILE` указывает на `/project/compose.yaml`. При запуске с флешки `BUILDER` выбирает Maven-образ с загруженными зависимостями. Если тесты падают, Jenkins пропускает деплой.
+
+## Как читать Compose
+
+`compose.yaml` — стандартное имя. Docker Compose находит файл в текущей папке. Имя проекта `catalog-demo` задаёт общий префикс контейнеров и томов. Это позволяет Jenkins и командам из терминала работать с одним стендом.
+
+- `services` описывает контейнеры. `image` указывает готовый образ, `build` задаёт его сборку.
+- `depends_on` задаёт порядок старта. `service_healthy` ждёт готовности PostgreSQL и сервиса рекомендаций перед запуском каталога.
+- `volumes` подключает конфиги и сохраняет данные. Отдельная сеть в YAML не нужна. Compose создаёт её сам, а сервисы обращаются друг к другу по имени, например `db:5432`.
 
 ## 4. Покажи метрики и трассировку
 
@@ -43,7 +66,7 @@ docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 - Windows — `.\demo.cmd`
 - macOS / Linux — `bash demo.sh`
 
-Последний ответ `404` ожидаемый. Через 5–15 секунд нажми **Trace ID** в таблице Grafana.
+Скрипт делает 30 запросов рекомендаций и один запрос отсутствующей книги. Последний ответ `404` ожидаемый. Покажи графики частоты запросов и времени ответа. В таблице трассировок нажми **Trace ID**. Внутри видны запрос в каталог и вызов сервиса рекомендаций.
 
 ## 5. Покажи пересборку
 
@@ -56,4 +79,4 @@ docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 docker compose down
 ```
 
-Повторный запуск собранного проекта — `docker compose up -d --no-build`.
+Тома с данными и историей Jenkins сохраняются. Повторный запуск собранного проекта — `docker compose up -d --no-build`. Если нужны пересборки без интернета, снова запусти скрипт `offline` для своей ОС и нажми **Build Now**.
