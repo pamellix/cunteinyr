@@ -16,7 +16,7 @@ docker compose up -d --build jenkins
 
 **С флешки без интернета**
 
-Распакуй `cunteinyr-USB.zip`. Для этой версии в `images.tar` нужен образ `catalog-jenkins:6`. В папке с `images.tar` вместо команд выше запусти скрипт для своей ОС.
+Распакуй `cunteinyr-USB.zip`. Для этой версии в `images.tar` нужен образ `catalog-jenkins:7`. В папке с `images.tar` вместо команд выше запусти скрипт для своей ОС.
 
 - Windows — `.\offline.cmd`
 - macOS / Linux — `bash offline.sh`
@@ -29,13 +29,13 @@ docker compose up -d --build jenkins
 
 ## 3. Собери проект
 
-В [задании catalog](http://127.0.0.1:8081/job/catalog/) нажми **Build Now**. В **Console Output** дождись `Finished: SUCCESS`. Открой [каталог](http://127.0.0.1:8080/api/books) и [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation).
+При запуске контейнера Jenkins плагин Startup Trigger автоматически ставит задание `catalog` в очередь. Открой [задание catalog](http://127.0.0.1:8081/job/catalog/) и дождись `Finished: SUCCESS` в **Console Output**. Затем открой [каталог](http://127.0.0.1:8080/api/books) и [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation).
 
 ## Как настроен Jenkins
 
 1. [compose.yaml](compose.yaml) поднимает Jenkins, PostgreSQL, Prometheus, Tempo и Grafana. Порт `127.0.0.1:8081` ведёт на порт `8080` внутри Jenkins. Оба Java-сервиса запустятся на стадии деплоя.
-2. [jenkins/Dockerfile](jenkins/Dockerfile) добавляет Docker CLI и плагины Declarative Pipeline и Configuration as Code. Мастер первого входа отключён. Configuration as Code читает настройки входа из [jenkins.yaml](jenkins/jenkins.yaml).
-3. [jenkins/config.xml](jenkins/config.xml) попадает в образ по пути `/usr/share/jenkins/ref/jobs/catalog/config.xml`. При первом запуске Jenkins копирует его в свой рабочий каталог. Папка `jobs/catalog` задаёт имя задания, а строка `node { load '/project/Jenkinsfile' }` загружает пайплайн при каждом нажатии **Build Now**.
+2. [jenkins/Dockerfile](jenkins/Dockerfile) добавляет Docker CLI и плагины Declarative Pipeline, Configuration as Code и Startup Trigger. Configuration as Code читает настройки входа из [jenkins.yaml](jenkins/jenkins.yaml).
+3. [jenkins/config.xml](jenkins/config.xml) задаёт триггер запуска и путь к пайплайну. Файл копируется в образ как `config.xml.override`, поэтому при старте контейнера применяется версия задания из образа. Настройки задания, изменённые через интерфейс, заменяются при следующем запуске. Каждый прогон читает текущий `/project/Jenkinsfile`.
 4. Монтирование `.:/project:ro` даёт Jenkins доступ к текущим исходникам. `ro` означает «только чтение». Через `/var/run/docker.sock` Jenkins передаёт команды движку Docker. Том `jenkins_home` хранит настройки и историю сборок.
 
 В [Jenkinsfile](Jenkinsfile) три стадии.
@@ -68,7 +68,9 @@ docker compose up -d --build jenkins
 ## 5. Покажи пересборку
 
 1. Измени текст «Советуем прочитать ещё одну книгу» в [RecommendationController.java](recommendations/src/main/java/demo/recommendations/RecommendationController.java). Сохрани файл.
-2. Снова нажми **Build Now**. После `SUCCESS` обнови [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation). Пушить изменения не нужно.
+2. Перезапусти Jenkins командой `docker compose restart jenkins`. Дождись нового прогона `catalog` и `SUCCESS`, затем обнови [рекомендацию](http://127.0.0.1:8080/api/books/1/recommendation). Пушить изменения не нужно.
+
+Если стенд уже работал со старым образом Jenkins, один раз обнови его командой `docker compose up -d --build jenkins`. Затем повторные запуски сборки можно проверять через `docker compose restart jenkins`.
 
 ## 6. Останови проект
 
@@ -76,4 +78,4 @@ docker compose up -d --build jenkins
 docker compose down
 ```
 
-Тома с данными и историей Jenkins сохраняются. Повторный запуск собранного проекта — `docker compose up -d --no-build`. Если нужны пересборки без интернета, снова запусти скрипт `offline` для своей ОС и нажми **Build Now**.
+Тома с данными и историей Jenkins сохраняются. Для повторного запуска стенда выполни `docker compose up -d --no-build jenkins`. При запуске с флешки используй скрипт `offline` для своей ОС, чтобы Jenkins получил образ с готовыми зависимостями Maven.

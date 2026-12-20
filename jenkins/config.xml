@@ -1,4 +1,15 @@
 <flow-definition>
+  <properties>
+    <org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+      <triggers>
+        <org.jvnet.hudson.plugins.triggers.startup.HudsonStartupTrigger>
+          <spec></spec>
+          <quietPeriod>0</quietPeriod>
+          <runOnChoice>ON_CONNECT</runOnChoice>
+        </org.jvnet.hudson.plugins.triggers.startup.HudsonStartupTrigger>
+      </triggers>
+    </org.jenkinsci.plugins.workflow.job.properties.PipelineTriggersJobProperty>
+  </properties>
   <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition">
     <script>node { load '/project/Jenkinsfile' }</script>
     <sandbox>true</sandbox>
