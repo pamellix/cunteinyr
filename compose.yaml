@@ -65,11 +65,19 @@ services:
 
   jenkins:
     build: ./jenkins
-    image: catalog-jenkins:6
+    image: catalog-jenkins:7
     user: root
     ports:
       - "127.0.0.1:8081:8080"
-    depends_on: [db, prometheus, tempo, grafana]
+    depends_on:
+      db:
+        condition: service_healthy
+      prometheus:
+        condition: service_started
+      tempo:
+        condition: service_started
+      grafana:
+        condition: service_started
     environment:
       - BUILDER
       - DOCKER_DEFAULT_PLATFORM

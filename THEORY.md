@@ -9,7 +9,7 @@
 ~~~text
 GitHub или флешка → папка проекта
 docker compose up … jenkins → Jenkins + PostgreSQL + Prometheus + Tempo + Grafana
-Build Now → сборка образов → тесты → запуск catalog и recommendations
+Запуск Jenkins → Startup Trigger → сборка образов → тесты → запуск catalog и recommendations
 ~~~
 
 **Один запрос после запуска**
@@ -30,7 +30,7 @@ Prometheus → каждые 5 секунд опрашивает /actuator/promet
 Grafana → запрашивает метрики в Prometheus, трассы в Tempo
 ~~~
 
-Для пересборки измени текст причины в `RecommendationController.java`, сохрани файл и снова нажми **Build Now**. Jenkins видит правку в примонтированной папке. Docker собирает новый образ `recommendations`. Если тесты прошли, Compose обновляет контейнер. После `SUCCESS` новый текст виден в поле `reason`.
+Для пересборки измени текст причины в `RecommendationController.java`, сохрани файл и выполни `docker compose restart jenkins`. Startup Trigger запускает задание `catalog`. Jenkins видит правку в примонтированной папке. Docker собирает новый образ `recommendations`. Если тесты прошли, Compose обновляет контейнер. После `SUCCESS` новый текст виден в поле `reason`.
 
 ## 2. Docker и Dockerfile
 
@@ -85,7 +85,7 @@ Compose создаёт общую сеть. В ней `db:5432` ведёт к Po
 1. [jenkins/Dockerfile](jenkins/Dockerfile) берёт Jenkins с Java 21. Из образа `docker:28-cli` копирует клиент Docker и плагины CLI, включая Compose. Команда `jenkins-plugin-cli` ставит Declarative Pipeline.
 2. [jenkins/config.xml](jenkins/config.xml) попадает в шаблон `/usr/share/jenkins/ref/jobs/catalog/config.xml`. При первом старте Jenkins копирует его в свой рабочий каталог. Папка `jobs/catalog` задаёт имя задания. `sandbox` включает ограниченный режим исполнения Pipeline.
 3. Мастер первого запуска отключён. Плагин Configuration as Code читает [jenkins.yaml](jenkins/jenkins.yaml), создаёт локального пользователя `admin` с паролем `admin` и закрывает анонимный доступ. Открываешь готовое задание `catalog`.
-4. При **Build Now** строка `node { load '/project/Jenkinsfile' }` загружает актуальный [Jenkinsfile](Jenkinsfile). `.:/project:ro` даёт читать исходники. Через `/var/run/docker.sock` клиент Docker внутри Jenkins отправляет команды движку Docker. В нашем Compose Jenkins запущен как `root`, чтобы клиент мог обращаться к сокету на учебном стенде.
+4. Startup Trigger ставит `catalog` в очередь при запуске Jenkins. При каждом прогоне строка `node { load '/project/Jenkinsfile' }` загружает актуальный [Jenkinsfile](Jenkinsfile). `.:/project:ro` даёт читать исходники. Через `/var/run/docker.sock` клиент Docker внутри Jenkins отправляет команды движку Docker. В нашем Compose Jenkins запущен как `root`, чтобы клиент мог обращаться к сокету на учебном стенде.
 
 | Строки Jenkinsfile | Что делают |
 |---|---|
